@@ -18,6 +18,12 @@
 package com.podxboq.yahora.ui
 
 import android.content.Context
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Settings
 import android.os.Build
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
@@ -255,14 +261,21 @@ fun TagCloudContent(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val grid = LocalGrid.current
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    if (settingsOpen) GridDialog { settingsOpen = false }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = {
-                    ViewSwitcher(state.tagView, callbacks.onViewSelected)
-                    OverflowMenu(callbacks)
+                    if (grid.grid) {
+                        IconButton(onClick = { settingsOpen = true }) {
+                            Icon(Icons.Filled.Settings, stringResource(R.string.grid_settings))
+                        }
+                    } else ViewSwitcher(state.tagView, callbacks.onViewSelected)
+                    OverflowMenu(callbacks) { settingsOpen = true }
                 },
             )
         },
@@ -271,6 +284,25 @@ fun TagCloudContent(
     ) { innerPadding ->
         if (state.tags.isEmpty()) {
             EmptyTagCloud(modifier = Modifier.padding(innerPadding))
+        } else if (grid.grid) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(grid.columns),
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentPadding = PaddingValues(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(grid.gap.dp),
+                verticalArrangement = Arrangement.spacedBy(grid.gap.dp),
+            ) {
+                items(state.tags, key = { it.id }) { tag ->
+                    TagChip(
+                        tag = tag,
+                        view = TagView.LIST,
+                        isMenuOpen = state.menuTagId == tag.id,
+                        hasEntries = state.hasEntries(tag.id),
+                        callbacks = callbacks,
+                        grid = grid,
+                    )
+                }
+            }
         } else {
             FlowRow(
                 modifier = Modifier
@@ -352,6 +384,7 @@ private fun TagChip(
     isMenuOpen: Boolean,
     hasEntries: Boolean,
     callbacks: TagCloudCallbacks,
+    grid: GridSettings? = null,
 ) {
     val hostView = LocalView.current
 
@@ -361,7 +394,8 @@ private fun TagChip(
         TagChipFace(
             name = tag.name,
             isFavorite = tag.isFavorite,
-            color = tag.color?.let(::Color),
+            color = if (LocalGrid.current.night) null else tag.color?.let(::Color),
+            grid = grid,
             view = view,
             modifier = width
                 .combinedClickable(
@@ -458,7 +492,27 @@ fun TagChipFace(
     color: Color?,
     view: TagView,
     modifier: Modifier = Modifier,
+    grid: GridSettings? = null,
 ) {
+    if (grid != null) {
+        Surface(
+            modifier = modifier.heightIn(min = grid.height.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, color ?: MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Box(Modifier.padding(6.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    text = if (isFavorite) "★ $name" else name,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = grid.font.sp, lineHeight = (grid.font + 4).sp,
+                    ),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        return
+    }
     val shape = MaterialTheme.shapes.small
 
     Box(modifier = modifier) {
@@ -600,7 +654,9 @@ private val TagView.label: Int
  * tapping.
  */
 @Composable
-private fun OverflowMenu(callbacks: TagCloudCallbacks) {
+private fun OverflowMenu(callbacks: TagCloudCallbacks, settings: () -> Unit) {
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    if (sharing) ShareDialog { sharing = false }
     var expanded by remember { mutableStateOf(false) }
 
     Box {
@@ -611,6 +667,14 @@ private fun OverflowMenu(callbacks: TagCloudCallbacks) {
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.grid_settings)) },
+                onClick = { expanded = false; settings() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share_log)) },
+                onClick = { expanded = false; sharing = true },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_statistics)) },
                 onClick = {

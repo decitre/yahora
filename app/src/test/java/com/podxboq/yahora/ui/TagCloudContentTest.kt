@@ -60,6 +60,31 @@ class TagCloudContentTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun `grid honors size and column count while preserving one tap logging`() {
+        var count = 0
+        val tags = listOf(Tag(1, "Tea"), Tag(2, "Coffee"), Tag(3, "Water"))
+        composeRule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalGrid provides GridSettings(height = 96, night = true),
+            ) {
+                TagCloudContent(
+                    state = TagCloudUiState(tags = tags),
+                    callbacks = noopCallbacks.copy(onTagClick = { count++ }),
+                )
+            }
+        }
+        val tea = composeRule.onNodeWithText("Tea")
+        tea.assertHeightIsAtLeast(96.dp).performClick()
+        assertEquals(1, count)
+        val first = tea.getUnclippedBoundsInRoot()
+        val second = composeRule.onNodeWithText("Coffee").getUnclippedBoundsInRoot()
+        assertEquals(first.top, second.top)
+        assert(first.right < second.left)
+        composeRule.onNodeWithContentDescription("Layout & exports").performClick()
+        composeRule.onNodeWithText("Night mode").assertIsDisplayed()
+    }
+
+    @Test
     fun `tapping add tag asks for a new tag`() {
         var addClicked = false
         composeRule.setContent {

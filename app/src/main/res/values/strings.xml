@@ -7,7 +7,7 @@
     tools:locale="en">
 
     <!-- Product name: deliberately identical in every language. -->
-    <string name="app_name" translatable="false">Yahora</string>
+    <string name="app_name" translatable="false">Yahora Grid</string>
 
     <string name="tag_cloud_empty">No tags yet</string>
     <string name="tag_cloud_empty_hint">Add one to start logging with a single tap.</string>
@@ -150,4 +150,19 @@
         <item quantity="one">An entry can only be deleted during the %d minute after it is logged</item>
         <item quantity="other">An entry can only be deleted during the %d minutes after it is logged</item>
     </plurals>
+    <string name="grid_settings">Layout &amp; exports</string>
+    <string name="night_mode">Night mode</string>
+    <string name="grid_mode">Button grid</string>
+    <string name="grid_columns">Columns</string>
+    <string name="grid_height">Height (dp)</string>
+    <string name="grid_font">Text (sp)</string>
+    <string name="grid_gap">Spacing (dp)</string>
+    <string name="auto_export">Automatic exports</string>
+    <string name="export_hint">Save a full CSV and JSON after each change in Android/data/com.decitre.yahoragrid/files/exports. Authorized ADB devices can read them. Turning this off keeps existing files. Uninstalling removes them.</string>
+    <string name="export_busy">Preparing files…</string>
+    <string name="export_failed">Export failed. Check free space and retry.</string>
+    <string name="export_success">Last export · %1$s</string>
+    <string name="export_now">Export now</string>
+    <string name="share_log">Share log</string>
+    <string name="share_hint">Share the entire log. Choose Bluetooth on the next screen if available.</string>
 </resources>

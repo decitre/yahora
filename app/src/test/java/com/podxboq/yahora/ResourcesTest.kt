@@ -34,6 +34,6 @@ class ResourcesTest {
     fun `app name resolves from the default locale`() {
         val context = RuntimeEnvironment.getApplication()
 
-        assertEquals("Yahora", context.getString(R.string.app_name))
+        assertEquals("Yahora Grid", context.getString(R.string.app_name))
     }
 }

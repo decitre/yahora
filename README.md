@@ -1,4 +1,60 @@
-# Yahora
+# Yahora Grid
+
+A personal Android fork of [Yahora](https://github.com/podxboq/yahora).
+The launcher name is **Yahora Grid** and the application ID is
+`com.decitre.yahoragrid`. The two apps install side by side, with independent
+data and preferences. The store listing and F-Droid metadata below refer to
+the original project only.
+
+## First use
+
+1. Add your own tags, or use **Back up** in the original app and **Restore
+   backup** in Grid. Restoring replaces the receiving app's log. A backup
+   does not establish ongoing sync.
+2. Open **Layout & exports** via the gear or overflow menu. Choose 1–4
+   columns, minimum button height, text size and spacing. Long names wrap.
+   Turn off the grid to access the three original layouts.
+3. Enable **Night mode** for a black background and warm text. Tap a tag to
+   log it, or long press it to access its menu.
+4. To send a copy manually, choose **Share log** and select CSV, JSON or
+   both. Choose a recipient in Android's chooser. Bluetooth availability
+   depends on the device and file type. Try one file if both are unsupported.
+   This action shares the full log. Temporary files in the private share
+   cache are eligible for cleanup on the next share after a day.
+
+## Automatic exports
+
+Opt in under **Layout & exports**. While enabled the app rewrites two local
+snapshots on startup and after committed tag or event changes, including undo
+and restore. Check the last export or use **Export now** to retry. Turning
+exports off leaves existing files. Uninstalling removes app-specific storage.
+Keep a separate backup before uninstalling. ADB requires a trusted, authorized
+device connection. No new storage or Bluetooth permissions are required.
+
+```sh
+adb pull /sdcard/Android/data/com.decitre.yahoragrid/files/exports/backup.json
+adb pull /sdcard/Android/data/com.decitre.yahoragrid/files/exports/events.csv
+```
+
+JSON uses Yahora backup format v2 and preserves exact tag names. CSV is UTF-8
+with entry and tag IDs, Unix milliseconds, UTC time, spreadsheet-escaped tag
+name and export time in milliseconds. Entry IDs are local to the database and
+can change after restore. Each file is replaced separately. Compare the CSV
+export time with JSON `exportedAt` before joining concurrently retrieved
+files. For an empty log CSV contains just the header.
+
+## Build the fork
+
+Use JDK 21, Android SDK platform 37.1 and the Gradle wrapper. Run
+`./gradlew testDebugUnitTest lintDebug assembleRelease` and sign the release
+APK with your own Android key. Save the key outside the repository and keep
+it for all updates. Use the same key for each install of Grid. The original
+Yahora signing key is not needed.
+
+---
+
+## Original Yahora README
+
 
 A minimalist event logger for Android. One tap on a tag records the date and
 time of a recurring event — nothing else. Tags are laid out as a cloud of

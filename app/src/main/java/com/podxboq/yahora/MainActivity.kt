@@ -18,6 +18,13 @@
 package com.podxboq.yahora
 
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.*
+import com.podxboq.yahora.data.AutoExport
+import com.podxboq.yahora.ui.GridSettings
+import com.podxboq.yahora.ui.LocalGrid
+import com.podxboq.yahora.ui.LocalEditGrid
+import com.podxboq.yahora.ui.LocalExport
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -29,6 +36,10 @@ import com.podxboq.yahora.data.TagRepository
 import com.podxboq.yahora.data.YahoraDatabase
 import com.podxboq.yahora.ui.YahoraApp
 import com.podxboq.yahora.ui.theme.YahoraTheme
+
+class GridApplication : android.app.Application() {
+    val exporter by lazy { AutoExport(this, YahoraDatabase.getInstance(this)) }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,14 +55,33 @@ class MainActivity : ComponentActivity() {
         )
         val tagViewStore = SharedPreferencesTagViewStore(getPreferences(MODE_PRIVATE))
 
+        val exporter = (application as GridApplication).exporter
+        val preferences = getPreferences(MODE_PRIVATE)
         setContent {
-            YahoraTheme {
-                YahoraApp(
-                    tagRepository = tagRepository,
-                    entryRepository = entryRepository,
-                    backupRepository = backupRepository,
-                    tagViewStore = tagViewStore,
-                )
+            var settings by remember { mutableStateOf(GridSettings.read(preferences)) }
+            val change: (GridSettings) -> Unit = {
+                settings = it
+                it.save(preferences)
+            }
+            LaunchedEffect(settings.night) {
+                if (settings.night) {
+                    val bars = SystemBarStyle.dark(android.graphics.Color.BLACK)
+                    enableEdgeToEdge(bars, bars)
+                } else enableEdgeToEdge()
+            }
+            CompositionLocalProvider(
+                LocalGrid provides settings,
+                LocalEditGrid provides change,
+                LocalExport provides exporter,
+            ) {
+                YahoraTheme {
+                    YahoraApp(
+                        tagRepository = tagRepository,
+                        entryRepository = entryRepository,
+                        backupRepository = backupRepository,
+                        tagViewStore = tagViewStore,
+                    )
+                }
             }
         }
     }
