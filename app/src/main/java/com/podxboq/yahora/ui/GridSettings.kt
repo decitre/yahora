@@ -26,6 +26,8 @@ data class GridSettings(
     val font: Int = 20,
     val gap: Int = 8,
     val night: Boolean = false,
+    val alphabetical: Boolean = false,
+    val hideAddTag: Boolean = false,
 ) {
     fun save(prefs: SharedPreferences) {
         prefs.edit {
@@ -35,6 +37,8 @@ data class GridSettings(
             putInt("font", font)
             putInt("gap", gap)
             putBoolean("night", night)
+            putBoolean("alphabetical", alphabetical)
+            putBoolean("hideAddTag", hideAddTag)
         }
     }
 
@@ -46,6 +50,8 @@ data class GridSettings(
             font = p.getInt("font", 20).coerceIn(14, 32),
             gap = p.getInt("gap", 8).coerceIn(4, 20),
             night = p.getBoolean("night", false),
+            alphabetical = p.getBoolean("alphabetical", false),
+            hideAddTag = p.getBoolean("hideAddTag", false),
         )
     }
 }
@@ -89,8 +95,14 @@ internal fun GridDialog(close: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Toggle(stringResource(R.string.night_mode), g.night) { change(g.copy(night = it)) }
+                Toggle(stringResource(R.string.hide_add_tag), g.hideAddTag) {
+                    change(g.copy(hideAddTag = it))
+                }
                 Toggle(stringResource(R.string.grid_mode), g.grid) { change(g.copy(grid = it)) }
                 if (g.grid) {
+                    Toggle(stringResource(R.string.grid_alphabetical), g.alphabetical) {
+                        change(g.copy(alphabetical = it))
+                    }
                     Stepper(stringResource(R.string.grid_columns), g.columns, 1..4) { change(g.copy(columns = it)) }
                     Stepper(stringResource(R.string.grid_height), g.height, 64..224 step 16) { change(g.copy(height = it)) }
                     Stepper(stringResource(R.string.grid_font), g.font, 14..32 step 2) { change(g.copy(font = it)) }

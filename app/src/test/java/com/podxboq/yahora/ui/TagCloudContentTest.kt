@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -60,9 +61,23 @@ class TagCloudContentTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun `grid outlines retain their hue with reduced intensity at night`() {
+        val surface = Color(0xFF211210)
+        for (accent in listOf(Color.Red, Color.Green)) {
+            assertEquals(accent, gridOutline(surface, accent, false))
+            val night = gridOutline(surface, accent, true)
+            if (accent == Color.Red) {
+                org.junit.Assert.assertTrue(night.red > night.green && night.red < accent.red)
+            } else {
+                org.junit.Assert.assertTrue(night.green > night.red && night.green < accent.green)
+            }
+        }
+    }
+
+    @Test
     fun `grid honors size and column count while preserving one tap logging`() {
         var count = 0
-        val tags = listOf(Tag(1, "Tea"), Tag(2, "Coffee"), Tag(3, "Water"))
+        val tags = listOf(Tag(2, "Coffee"), Tag(1, "Tea"), Tag(3, "Water"))
         composeRule.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalGrid provides GridSettings(height = 96, night = true),
@@ -79,9 +94,28 @@ class TagCloudContentTest {
         val first = tea.getUnclippedBoundsInRoot()
         val second = composeRule.onNodeWithText("Coffee").getUnclippedBoundsInRoot()
         assertEquals(first.top, second.top)
-        assert(first.right < second.left)
+        org.junit.Assert.assertTrue(first.right < second.left)
         composeRule.onNodeWithContentDescription("Layout & exports").performClick()
         composeRule.onNodeWithText("Night mode").assertIsDisplayed()
+    }
+
+    @Test
+    fun `hiding the bottom bar keeps add tag available from the menu`() {
+        var requests = 0
+        composeRule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalGrid provides GridSettings(hideAddTag = true),
+            ) {
+                TagCloudContent(
+                    state = TagCloudUiState(),
+                    callbacks = noopCallbacks.copy(onAddTagClick = { requests++ }),
+                )
+            }
+        }
+        composeRule.onNodeWithText("Add tag").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Add tag").performClick()
+        assertEquals(1, requests)
     }
 
     @Test

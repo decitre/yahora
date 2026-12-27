@@ -87,6 +87,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -280,11 +281,15 @@ fun TagCloudContent(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = { CloudActionBar(callbacks) },
+        bottomBar = { if (!grid.hideAddTag) CloudActionBar(callbacks) },
     ) { innerPadding ->
         if (state.tags.isEmpty()) {
             EmptyTagCloud(modifier = Modifier.padding(innerPadding))
         } else if (grid.grid) {
+            // Room assigns increasing IDs and Yahora backups preserve them.
+            val buttons = remember(state.tags, grid.alphabetical) {
+                if (grid.alphabetical) state.tags else state.tags.sortedBy { it.id }
+            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(grid.columns),
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -292,7 +297,7 @@ fun TagCloudContent(
                 horizontalArrangement = Arrangement.spacedBy(grid.gap.dp),
                 verticalArrangement = Arrangement.spacedBy(grid.gap.dp),
             ) {
-                items(state.tags, key = { it.id }) { tag ->
+                items(buttons, key = { it.id }) { tag ->
                     TagChip(
                         tag = tag,
                         view = TagView.LIST,
@@ -394,7 +399,7 @@ private fun TagChip(
         TagChipFace(
             name = tag.name,
             isFavorite = tag.isFavorite,
-            color = if (LocalGrid.current.night) null else tag.color?.let(::Color),
+            color = if (grid == null && LocalGrid.current.night) null else tag.color?.let(::Color),
             grid = grid,
             view = view,
             modifier = width
@@ -495,11 +500,17 @@ fun TagChipFace(
     grid: GridSettings? = null,
 ) {
     if (grid != null) {
+        val surface = MaterialTheme.colorScheme.surfaceContainer
         Surface(
             modifier = modifier.heightIn(min = grid.height.dp),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, color ?: MaterialTheme.colorScheme.outlineVariant),
+            color = surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(
+                1.dp,
+                color?.let { gridOutline(surface, it, grid.night) }
+                    ?: MaterialTheme.colorScheme.outlineVariant,
+            ),
         ) {
             Box(Modifier.padding(6.dp), contentAlignment = Alignment.Center) {
                 Text(
@@ -559,6 +570,10 @@ fun TagChipFace(
         }
     }
 }
+
+// Keep the button face neutral and soften only the outline in night mode.
+internal fun gridOutline(surface: Color, accent: Color, night: Boolean): Color =
+    if (night) lerp(surface, accent, 0.62f) else accent
 
 private val TagView.chipHeight: Dp
     get() = when (this) {
@@ -667,6 +682,15 @@ private fun OverflowMenu(callbacks: TagCloudCallbacks, settings: () -> Unit) {
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (LocalGrid.current.hideAddTag) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_tag)) },
+                    onClick = {
+                        expanded = false
+                        callbacks.onAddTagClick()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.grid_settings)) },
                 onClick = { expanded = false; settings() },

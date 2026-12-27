@@ -131,4 +131,6 @@
     <string name="export_now">Exportar ahora</string>
     <string name="share_log">Compartir registro</string>
     <string name="share_hint">Comparte todo el registro como copia JSON de Yahora. Elige Bluetooth en la siguiente pantalla si está disponible.</string>
+    <string name="grid_alphabetical">Orden alfabético</string>
+    <string name="hide_add_tag">Ocultar botón Añadir etiqueta</string>
 </resources>

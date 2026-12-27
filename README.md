@@ -13,7 +13,13 @@ the original project only.
    does not establish ongoing sync.
 2. Open **Layout & exports** via the gear or overflow menu. Choose 1–4
    columns, minimum button height, text size and spacing. Long names wrap.
+   Tag colors apply to the outline only. Night mode softens the outline.
+   Grid buttons follow creation order (ascending tag ID). Renaming a tag
+   keeps it in place. Enable **Sort alphabetically** for the prior ordering.
    Turn off the grid to access the three original layouts.
+   Enable **Hide Add tag button** to reclaim the bottom row in split screen.
+   **More options → Add tag** remains available. This preference works in
+   both day and night themes.
 3. Enable **Night mode** for a black background and warm text. Tap a tag to
    log it, or long press it to access its menu.
 4. Choose **Share log** and confirm to open the Android share sheet with

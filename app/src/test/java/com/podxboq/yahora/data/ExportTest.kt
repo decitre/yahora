@@ -80,7 +80,7 @@ class ExportTest {
 
     @Test fun settingsRoundTrip() {
         val prefs = context.getSharedPreferences("grid", 0)
-        val grid = GridSettings(columns = 3, height = 144, gap = 16, font = 22, night = true)
+        val grid = GridSettings(columns = 3, height = 144, gap = 16, font = 22, night = true, alphabetical = true, hideAddTag = true)
         grid.save(prefs)
         assertEquals(grid, GridSettings.read(prefs))
     }

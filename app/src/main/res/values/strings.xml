@@ -165,4 +165,6 @@
     <string name="export_now">Export now</string>
     <string name="share_log">Share log</string>
     <string name="share_hint">Share the entire log as a Yahora JSON backup. Choose Bluetooth on the next screen if available.</string>
+    <string name="grid_alphabetical">Sort alphabetically</string>
+    <string name="hide_add_tag">Hide Add tag button</string>
 </resources>
