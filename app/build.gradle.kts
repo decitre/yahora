@@ -17,7 +17,7 @@ android {
         targetSdk = 37
         versionCode = 3
         versionName = "0.3.0"
-        versionNameSuffix = "-grid.1"
+        versionNameSuffix = "-grid.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

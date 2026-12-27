@@ -123,12 +123,12 @@
     <string name="grid_height">Altura (dp)</string>
     <string name="grid_font">Texto (sp)</string>
     <string name="grid_gap">Espacio (dp)</string>
-    <string name="auto_export">Exportación automática</string>
-    <string name="export_hint">Guarda todo el registro en CSV y JSON tras cada cambio en Android/data/com.decitre.yahoragrid/files/exports. ADB autorizado puede leerlos. Se conservan al desactivar y se borran al desinstalar.</string>
+    <string name="auto_export">Copia JSON automática</string>
+    <string name="export_hint">Guarda una copia JSON tras cada cambio en Android/data/com.decitre.yahoragrid/files/exports/backup.json. ADB autorizado puede leerla. Se conserva al desactivar y se borra al desinstalar.</string>
     <string name="export_busy">Preparando archivos…</string>
     <string name="export_failed">Error al exportar. Comprueba el espacio y vuelve a intentarlo.</string>
     <string name="export_success">Última exportación · %1$s</string>
     <string name="export_now">Exportar ahora</string>
     <string name="share_log">Compartir registro</string>
-    <string name="share_hint">Comparte todo el registro. Elige Bluetooth en la siguiente pantalla si está disponible.</string>
+    <string name="share_hint">Comparte todo el registro como copia JSON de Yahora. Elige Bluetooth en la siguiente pantalla si está disponible.</string>
 </resources>

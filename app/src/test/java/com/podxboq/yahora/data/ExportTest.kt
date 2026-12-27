@@ -23,32 +23,34 @@ class ExportTest {
         3000,
     )
 
-    @Test fun csvAndBackupReflectUndo() {
+    @Test fun onlyOriginalBackupIsWrittenAndReflectsUndo() {
         val dir = File(context.cacheDir, "share/test")
-        writeExports(dir, sample)
-        val csv = File(dir, "events.csv")
-        assertTrue(csv.readText().contains("3,7,1000,1970-01-01T00:00:01Z,\"Tea, \"\"hot\"\"\",3000"))
-        assertTrue(csv.readText().contains("\"'=1+2\""))
-        val json = File(dir, "backup.json")
+        val json = writeBackup(dir, sample)
+        assertEquals(listOf("backup.json"), dir.list()?.toList())
+        val expected = java.io.ByteArrayOutputStream()
+        BackupFormat.write(sample, expected)
+        assertArrayEquals(expected.toByteArray(), json.readBytes())
         val backup = json.inputStream().use { BackupFormat.read(it) }
         assertEquals(sample.tags, backup.tags)
         assertEquals(listOf(1000L, 2000L), backup.entries.map { it.timestamp })
-        writeExports(dir, sample.copy(entries = emptyList()))
-        assertEquals(1, csv.readLines().size)
+        writeBackup(dir, sample.copy(entries = emptyList()))
         assertTrue(json.inputStream().use { BackupFormat.read(it) }.entries.isEmpty())
     }
 
     @Test fun sharingGrantsOnlyReadAccess() {
         val folder = File(context.cacheDir, "share/sample")
-        writeExports(folder, sample)
-        val csv = shareIntent(context, folder, listOf("events.csv"))
+        val send = shareIntent(context, writeBackup(folder, sample))
         assertEquals("com.decitre.yahoragrid", context.packageName)
-        assertEquals(Intent.ACTION_SEND, csv.action)
-        assertEquals("text/csv", csv.type)
-        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, csv.flags)
-        val pair = shareIntent(context, folder, listOf("events.csv", "backup.json"))
-        assertEquals(Intent.ACTION_SEND_MULTIPLE, pair.action)
-        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, pair.flags)
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("application/json", send.type)
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, send.flags)
+        val uri = requireNotNull(androidx.core.content.IntentCompat.getParcelableExtra(
+            send, Intent.EXTRA_STREAM, android.net.Uri::class.java,
+        ))
+        assertEquals("content", uri.scheme)
+        assertEquals("backup.json", uri.lastPathSegment)
+        val shared = requireNotNull(context.contentResolver.openInputStream(uri))
+        assertEquals(sample.tags, shared.use { BackupFormat.read(it) }.tags)
     }
 
     @Test fun automaticUpdatesAfterRestoreAndDelete() = runBlocking {

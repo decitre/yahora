@@ -14,7 +14,7 @@ import androidx.core.content.FileProvider
 import com.podxboq.yahora.R
 import com.podxboq.yahora.data.Backup
 import com.podxboq.yahora.data.YahoraDatabase
-import com.podxboq.yahora.data.writeExports
+import com.podxboq.yahora.data.writeBackup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,21 +22,13 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-internal fun shareIntent(context: Context, folder: File, files: List<String>): Intent {
-    val uris = ArrayList(files.map {
-        FileProvider.getUriForFile(context, "${context.packageName}.share", File(folder, it))
-    })
-    return if (uris.size == 1) {
-        Intent(Intent.ACTION_SEND).apply {
-            type = if (files.first().endsWith(".csv")) "text/csv" else "application/json"
-            putExtra(Intent.EXTRA_STREAM, uris.first())
-        }
-    } else {
-        Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = "*/*"
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-        }
-    }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+internal fun shareIntent(context: Context, backup: File): Intent {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.share", backup)
+    return Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 }
 
 @Composable
@@ -46,7 +38,7 @@ internal fun ShareDialog(close: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    fun share(files: List<String>) {
+    fun share() {
         busy = true
         failed = false
         scope.launch {
@@ -59,8 +51,7 @@ internal fun ShareDialog(close: () -> Unit) {
                     root.listFiles()?.filter { it.lastModified() < now - 86_400_000L }
                         ?.forEach { it.deleteRecursively() }
                     val dir = File(root, UUID.randomUUID().toString())
-                    writeExports(dir, Backup(tags, entries, now))
-                    shareIntent(context, dir, files)
+                    shareIntent(context, writeBackup(dir, Backup(tags, entries, now)))
                 }
                 context.startActivity(Intent.createChooser(send, title))
                 close()
@@ -80,13 +71,11 @@ internal fun ShareDialog(close: () -> Unit) {
             Column {
                 Text(stringResource(R.string.share_hint))
                 if (failed) Text(stringResource(R.string.export_failed))
-                TextButton({ share(listOf("events.csv")) }, enabled = !busy) { Text("CSV") }
-                TextButton({ share(listOf("backup.json")) }, enabled = !busy) { Text("JSON") }
-                TextButton({ share(listOf("events.csv", "backup.json")) }, enabled = !busy) {
-                    Text("CSV + JSON")
-                }
             }
         },
-        confirmButton = { TextButton(close) { Text(stringResource(R.string.action_cancel)) } },
+        confirmButton = {
+            TextButton(onClick = { share() }, enabled = !busy) { Text(title) }
+        },
+        dismissButton = { TextButton(close) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

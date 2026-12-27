@@ -16,32 +16,27 @@ the original project only.
    Turn off the grid to access the three original layouts.
 3. Enable **Night mode** for a black background and warm text. Tap a tag to
    log it, or long press it to access its menu.
-4. To send a copy manually, choose **Share log** and select CSV, JSON or
-   both. Choose a recipient in Android's chooser. Bluetooth availability
-   depends on the device and file type. Try one file if both are unsupported.
-   This action shares the full log. Temporary files in the private share
-   cache are eligible for cleanup on the next share after a day.
+4. Choose **Share log** and confirm to open the Android share sheet with
+   one fresh `backup.json`. Select Bluetooth if available. The file contains
+   the complete log. Sharing works even when automatic backup is off.
+   Private share cache files older than one day are cleaned up on the next share.
 
-## Automatic exports
+## Automatic JSON backup
 
-Opt in under **Layout & exports**. While enabled the app rewrites two local
-snapshots on startup and after committed tag or event changes, including undo
-and restore. Check the last export or use **Export now** to retry. Turning
-exports off leaves existing files. Uninstalling removes app-specific storage.
-Keep a separate backup before uninstalling. ADB requires a trusted, authorized
-device connection. No new storage or Bluetooth permissions are required.
+Enable **Automatic JSON backup** under **Layout & exports**. Grid refreshes
+the snapshot on startup and after committed tag or event changes, including
+undo and restore. Check the last export or use **Export now** to retry.
+Turning backups off leaves the last file. Uninstalling removes app-specific
+storage. Copy the file elsewhere before uninstalling.
 
 ```sh
 adb pull /sdcard/Android/data/com.decitre.yahoragrid/files/exports/backup.json
-adb pull /sdcard/Android/data/com.decitre.yahoragrid/files/exports/events.csv
 ```
 
-JSON uses Yahora backup format v2 and preserves exact tag names. CSV is UTF-8
-with entry and tag IDs, Unix milliseconds, UTC time, spreadsheet-escaped tag
-name and export time in milliseconds. Entry IDs are local to the database and
-can change after restore. Each file is replaced separately. Compare the CSV
-export time with JSON `exportedAt` before joining concurrently retrieved
-files. For an empty log CSV contains just the header.
+Both paths use the original Yahora version 2 JSON writer. The automatic
+backup replaces the previous snapshot only after the new file is complete.
+If you used the first Grid build, any existing `events.csv` remains untouched
+and will no longer be updated.
 
 ## Build the fork
 
