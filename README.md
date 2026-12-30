@@ -6,26 +6,33 @@ The launcher name is **Yahora Grid** and the application ID is
 data and preferences. The store listing and F-Droid metadata below refer to
 the original project only.
 
-## First use
+## Updating from Grid 6 or earlier
 
-1. Add your own tags, or use **Back up** in the original app and **Restore
-   backup** in Grid. Restoring replaces the receiving app's log. A backup
-   does not establish ongoing sync.
-2. Open **Layout & exports** via the gear or overflow menu. Choose 1–4
-   columns, minimum button height, text size and spacing. Long names wrap.
-   Tag colors apply to the outline only. Night mode softens the outline.
-   Grid buttons follow creation order (ascending tag ID). Renaming a tag
-   keeps it in place. Enable **Sort alphabetically** for the prior ordering.
-   Turn off the grid to access the three original layouts.
-   Enable **Hide Add tag button** to reclaim the bottom row in split screen.
-   **More options → Add tag** remains available. This preference works in
-   both day and night themes.
-3. Enable **Night mode** for a black background and warm text. Tap a tag to
-   log it, or long press it to access its menu.
-4. Choose **Share log** and confirm to open the Android share sheet with
-   one fresh `backup.json`. Select Bluetooth if available. The file contains
-   the complete log. Sharing works even when automatic backup is off.
-   Private share cache files older than one day are cleaned up on the next share.
+Install the new APK over the existing app using the same signing key.
+Keep the app installed and its storage intact. Before updating, save a
+separate JSON backup somewhere private. A normal update keeps the existing
+Room database, tag IDs, entries and automatic backup preference. You do not
+need to restore a backup. Restoring replaces the current log.
+
+On first launch, Grid transfers the old grid size, text size, spacing and
+night preference to Yahora’s Block view and Night mode. List stays List
+when the grid was disabled. The former Compact and Normal views become
+Tags. The original Grid implementation is on the
+[backup branch](https://github.com/decitre/yahora/tree/backup/grid-before-upstream-2026-12-30).
+
+## Using Grid
+
+- Switch between Tags, Block and List in the top bar. Tap a tag to log it
+  or long press it to open its menu.
+- In Block view, open **More options → Block settings** for columns, minimum
+  height, text size and spacing. **Night mode** is in More options.
+- **More options → Layout & exports** controls order, the Add tag bar and
+  automatic backup. Blocks follow creation order by default. Choose
+  **Sort alphabetically** to use Yahora’s ordering. Block colors appear on
+  outlines only. If you hide the bottom bar, use **More options → Add tag**.
+- **Share log** opens Android sharing after confirmation. It sends a fresh
+  JSON copy of the complete log even when automatic backup is off.
+  Private share cache files older than one day are cleaned up on the next share.
 
 ## Automatic JSON backup
 
@@ -40,6 +47,7 @@ adb pull /sdcard/Android/data/com.decitre.yahoragrid/files/exports/backup.json
 ```
 
 Both paths use the original Yahora version 2 JSON writer. The automatic
+file path and format are compatible with `sleep-report`. The automatic
 backup replaces the previous snapshot only after the new file is complete.
 If you used the first Grid build, any existing `events.csv` remains untouched
 and will no longer be updated.
@@ -81,8 +89,11 @@ The design goal is that recording an event costs one tap and zero attention.
 - **Tag cloud** — chips flowing across the screen, each as wide as its name and
   all sharing one type size, sorted alphabetically. Favorites are marked with a
   star without changing their position in the ordering.
-- **Three views** — compact, normal (the default, with chips tall enough to hit
-  comfortably) and a list with one tag per row, picked from the top bar.
+- **Three views** — tags (the default, small chips as wide as their names),
+  equal blocks in one to four columns, and a list with one tag per row, picked
+  from the top bar. Block height, text size and spacing can be adjusted.
+- **Night mode** — warm text on black and dimmed tag colours, switched from the
+  overflow menu whatever the system theme.
 - **One-tap logging** — a short tap on a tag records the current timestamp
   immediately, with a haptic tick as the confirmation, and offers to undo it
   from its own snackbar.

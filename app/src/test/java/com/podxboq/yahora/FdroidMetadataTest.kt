@@ -278,9 +278,9 @@ class FdroidMetadataTest {
         requireNonNull(Regex(pattern).findAll(text).lastOrNull()) { "nothing matching $pattern" }
             .groupValues[1]
 
-    /** Reads `versionCode` out of the build script, the one place that declares it. */
+    /** The F-Droid listing tracks the upstream release, independently of Grid revisions. */
     private fun declaredVersionCode(): Int =
-        declared("""versionCode\s*=\s*(\d+)""", buildScript()).toInt()
+        declared("""upstreamVersionCode\s*=\s*(\d+)""", buildScript()).toInt()
 
     /** The IHDR chunk of a PNG: width and height as big-endian ints at byte 16. */
     private fun pngSize(file: File): Pair<Int, Int> {

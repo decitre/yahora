@@ -15,9 +15,12 @@ android {
         applicationId = "com.decitre.yahoragrid"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
+        // The F-Droid metadata describes upstream. Reserve two digits for Grid updates.
+        val upstreamVersionCode = 3
+        val gridRevision = 7
+        versionCode = upstreamVersionCode * 100 + gridRevision
         versionName = "0.3.0"
-        versionNameSuffix = "-grid.6"
+        versionNameSuffix = "-grid.$gridRevision"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

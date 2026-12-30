@@ -17,35 +17,35 @@
  */
 package com.podxboq.yahora
 
+import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.SystemBarStyle
-import androidx.compose.runtime.*
-import com.podxboq.yahora.data.AutoExport
-import com.podxboq.yahora.ui.GridSettings
-import com.podxboq.yahora.ui.LocalGrid
-import com.podxboq.yahora.ui.LocalEditGrid
-import com.podxboq.yahora.ui.LocalExport
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.podxboq.yahora.data.BackupRepository
 import com.podxboq.yahora.data.ContentResolverBackupFiles
 import com.podxboq.yahora.data.EntryRepository
+import com.podxboq.yahora.data.NightModeStore
 import com.podxboq.yahora.data.SharedPreferencesTagViewStore
 import com.podxboq.yahora.data.TagRepository
 import com.podxboq.yahora.data.YahoraDatabase
+import com.podxboq.yahora.ui.GridPreferences
+import com.podxboq.yahora.ui.migrateGridPreferences
 import com.podxboq.yahora.ui.YahoraApp
 import com.podxboq.yahora.ui.theme.YahoraTheme
 
 class GridApplication : android.app.Application() {
-    val exporter by lazy { AutoExport(this, YahoraDatabase.getInstance(this)) }
+    val exporter by lazy { com.podxboq.yahora.data.AutoExport(this, YahoraDatabase.getInstance(this)) }
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-
         val database = YahoraDatabase.getInstance(applicationContext)
         val tagRepository = TagRepository(database.tagDao())
         val entryRepository = EntryRepository(database.entryDao())
@@ -53,36 +53,44 @@ class MainActivity : ComponentActivity() {
             database.backupDao(),
             ContentResolverBackupFiles(contentResolver),
         )
-        val tagViewStore = SharedPreferencesTagViewStore(getPreferences(MODE_PRIVATE))
-
-        val exporter = (application as GridApplication).exporter
         val preferences = getPreferences(MODE_PRIVATE)
+        val tagViewStore = SharedPreferencesTagViewStore(preferences)
+        val nightModeStore = NightModeStore(preferences)
+
+        migrateGridPreferences(preferences, tagViewStore, nightModeStore)
+        showSystemBars(nightModeStore.read())
         setContent {
-            var settings by remember { mutableStateOf(GridSettings.read(preferences)) }
-            val change: (GridSettings) -> Unit = {
-                settings = it
-                it.save(preferences)
-            }
-            LaunchedEffect(settings.night) {
-                if (settings.night) {
-                    val bars = SystemBarStyle.dark(android.graphics.Color.BLACK)
-                    enableEdgeToEdge(bars, bars)
-                } else enableEdgeToEdge()
-            }
-            CompositionLocalProvider(
-                LocalGrid provides settings,
-                LocalEditGrid provides change,
-                LocalExport provides exporter,
-            ) {
-                YahoraTheme {
+            var isNightMode by remember { mutableStateOf(nightModeStore.read()) }
+
+            GridPreferences(preferences, (application as GridApplication).exporter) {
+                YahoraTheme(isNightMode = isNightMode) {
                     YahoraApp(
                         tagRepository = tagRepository,
                         entryRepository = entryRepository,
                         backupRepository = backupRepository,
                         tagViewStore = tagViewStore,
+                        isNightMode = isNightMode,
+                        onNightModeChange = {
+                            nightModeStore.write(it)
+                            isNightMode = it
+                            showSystemBars(it)
+                        },
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * Draws behind the system bars. Their icons follow the system theme, except
+     * in night mode, which is dark even when the system is not.
+     */
+    private fun showSystemBars(isNightMode: Boolean) {
+        if (isNightMode) {
+            val dark = SystemBarStyle.dark(Color.TRANSPARENT)
+            enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
+        } else {
+            enableEdgeToEdge()
         }
     }
 }

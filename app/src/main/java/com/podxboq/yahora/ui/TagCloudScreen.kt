@@ -18,12 +18,6 @@
 package com.podxboq.yahora.ui
 
 import android.content.Context
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.filled.Settings
 import android.os.Build
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
@@ -45,6 +39,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,6 +50,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,27 +81,36 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.podxboq.yahora.R
 import com.podxboq.yahora.data.Backup
 import com.podxboq.yahora.data.BackupProblem
+import com.podxboq.yahora.data.BlockSettings
 import com.podxboq.yahora.data.Tag
 import com.podxboq.yahora.data.TagName
 import com.podxboq.yahora.data.TagView
 import com.podxboq.yahora.ui.theme.YahoraTheme
+import com.podxboq.yahora.ui.theme.tagColor
 import kotlinx.coroutines.flow.collectLatest
 import java.util.Date
 
@@ -113,6 +120,10 @@ import java.util.Date
  */
 data class TagCloudCallbacks(
     val onViewSelected: (TagView) -> Unit,
+    val onBlockSettingsClick: () -> Unit,
+    val onBlockSettingsChange: (BlockSettings) -> Unit,
+    val onDismissBlockSettings: () -> Unit,
+    val onNightModeChange: (Boolean) -> Unit,
     val onAddTagClick: () -> Unit,
     val onDraftNameChange: (String) -> Unit,
     val onConfirmAddTag: () -> Unit,
@@ -143,6 +154,8 @@ fun TagCloudScreen(
     onOpenTagDetail: (Tag) -> Unit,
     onOpenStatistics: () -> Unit,
     modifier: Modifier = Modifier,
+    isNightMode: Boolean = false,
+    onNightModeChange: (Boolean) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -179,6 +192,10 @@ fun TagCloudScreen(
         snackbarHostState = snackbarHostState,
         callbacks = TagCloudCallbacks(
             onViewSelected = viewModel::onViewSelected,
+            onBlockSettingsClick = viewModel::onBlockSettingsClick,
+            onBlockSettingsChange = viewModel::onBlockSettingsChange,
+            onDismissBlockSettings = viewModel::onDismissBlockSettings,
+            onNightModeChange = onNightModeChange,
             onAddTagClick = viewModel::onAddTagClick,
             onDraftNameChange = viewModel::onDraftNameChange,
             onConfirmAddTag = viewModel::onConfirmAddTag,
@@ -210,6 +227,7 @@ fun TagCloudScreen(
             onDismissRestoreDialog = viewModel::onDismissRestoreDialog,
         ),
         modifier = modifier,
+        isNightMode = isNightMode,
     )
 }
 
@@ -261,50 +279,47 @@ fun TagCloudContent(
     callbacks: TagCloudCallbacks,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    isNightMode: Boolean = false,
 ) {
-    val grid = LocalGrid.current
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    if (settingsOpen) GridDialog { settingsOpen = false }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = {
-                    if (grid.grid) {
-                        IconButton(onClick = { settingsOpen = true }) {
-                            Icon(Icons.Filled.Settings, stringResource(R.string.grid_settings))
-                        }
-                    } else ViewSwitcher(state.tagView, callbacks.onViewSelected)
-                    OverflowMenu(callbacks) { settingsOpen = true }
+                    ViewSwitcher(state.tagView, callbacks.onViewSelected)
+                    OverflowMenu(state.tagView, isNightMode, callbacks)
                 },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = { if (!grid.hideAddTag) CloudActionBar(callbacks) },
+        bottomBar = { if (!LocalGrid.current.hideAddTag) CloudActionBar(callbacks) },
     ) { innerPadding ->
+        val chipStyle = state.tagView.chipStyle(state.blockSettings)
+
         if (state.tags.isEmpty()) {
             EmptyTagCloud(modifier = Modifier.padding(innerPadding))
-        } else if (grid.grid) {
-            // Room assigns increasing IDs and Yahora backups preserve them.
-            val buttons = remember(state.tags, grid.alphabetical) {
-                if (grid.alphabetical) state.tags else state.tags.sortedBy { it.id }
+        } else if (state.tagView == TagView.BLOCK) {
+            val alphabetical = LocalGrid.current.alphabetical
+            val blocks = remember(state.tags, alphabetical) {
+                if (alphabetical) state.tags else state.tags.sortedBy { it.id }
             }
             LazyVerticalGrid(
-                columns = GridCells.Fixed(grid.columns),
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(grid.gap.dp),
-                verticalArrangement = Arrangement.spacedBy(grid.gap.dp),
+                columns = GridCells.Fixed(state.blockSettings.columns),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(state.blockSettings.spacing.dp),
+                verticalArrangement = Arrangement.spacedBy(state.blockSettings.spacing.dp),
             ) {
-                items(buttons, key = { it.id }) { tag ->
+                items(blocks, key = { it.id }) { tag ->
                     TagChip(
                         tag = tag,
-                        view = TagView.LIST,
+                        style = chipStyle,
                         isMenuOpen = state.menuTagId == tag.id,
                         hasEntries = state.hasEntries(tag.id),
                         callbacks = callbacks,
-                        grid = grid,
                     )
                 }
             }
@@ -316,12 +331,14 @@ fun TagCloudContent(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(state.tagView.rowSpacing),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (state.tagView == TagView.LIST) 8.dp else 4.dp,
+                ),
             ) {
                 state.tags.forEach { tag ->
                     TagChip(
                         tag = tag,
-                        view = state.tagView,
+                        style = chipStyle,
                         isMenuOpen = state.menuTagId == tag.id,
                         hasEntries = state.hasEntries(tag.id),
                         callbacks = callbacks,
@@ -329,6 +346,14 @@ fun TagCloudContent(
                 }
             }
         }
+    }
+
+    if (state.isBlockSettingsVisible) {
+        BlockSettingsDialog(
+            settings = state.blockSettings,
+            onChange = callbacks.onBlockSettingsChange,
+            onDismiss = callbacks.onDismissBlockSettings,
+        )
     }
 
     if (state.isAddDialogVisible) {
@@ -345,7 +370,7 @@ fun TagCloudContent(
     state.colouringTag?.let { tag ->
         ColorPickerDialog(
             tag = tag,
-            view = state.tagView,
+            chipStyle = state.tagView.chipStyle(state.blockSettings),
             onConfirm = callbacks.onConfirmColor,
             onDismiss = callbacks.onDismissColorDialog,
         )
@@ -379,30 +404,30 @@ fun TagCloudContent(
  *
  * Built on [Surface] rather than `SuggestionChip` because the chip owns its
  * click handling and never reports a long press, which is the gesture the
- * context menu needs. The chip is as wide as its own name; every tag shares one
- * type style, which is what the spec's "uniform size" means.
+ * context menu needs. Every tag shares one [style], which is what the spec's
+ * "uniform size" means.
  */
 @Composable
 private fun TagChip(
     tag: Tag,
-    view: TagView,
+    style: TagChipStyle,
     isMenuOpen: Boolean,
     hasEntries: Boolean,
     callbacks: TagCloudCallbacks,
-    grid: GridSettings? = null,
 ) {
     val hostView = LocalView.current
 
-    val width = if (view == TagView.LIST) Modifier.fillMaxWidth() else Modifier
+    val width = if (style.fillsWidth) Modifier.fillMaxWidth() else Modifier
 
     Box(width) {
         TagChipFace(
             name = tag.name,
             isFavorite = tag.isFavorite,
-            color = if (grid == null && LocalGrid.current.night) null else tag.color?.let(::Color),
-            grid = grid,
-            view = view,
+            color = tag.color?.let(::Color),
+            style = style,
             modifier = width
+                // So the press ripple keeps to the chip's rounded corners.
+                .clip(MaterialTheme.shapes.small)
                 .combinedClickable(
                     role = Role.Button,
                     onClick = {
@@ -495,59 +520,39 @@ fun TagChipFace(
     name: String,
     isFavorite: Boolean,
     color: Color?,
-    view: TagView,
+    style: TagChipStyle,
     modifier: Modifier = Modifier,
-    grid: GridSettings? = null,
 ) {
-    if (grid != null) {
-        val surface = MaterialTheme.colorScheme.surfaceContainer
-        Surface(
-            modifier = modifier.heightIn(min = grid.height.dp),
-            shape = MaterialTheme.shapes.large,
-            color = surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(
-                1.dp,
-                color?.let { gridOutline(surface, it, grid.night) }
-                    ?: MaterialTheme.colorScheme.outlineVariant,
-            ),
-        ) {
-            Box(Modifier.padding(6.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = if (isFavorite) "★ $name" else name,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = grid.font.sp, lineHeight = (grid.font + 4).sp,
-                    ),
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-        return
-    }
     val shape = MaterialTheme.shapes.small
+    val shownColor = color?.let { tagColor(it) }
+    // Blocks use the outline alone so the label stays centered.
+    val showTab = shownColor != null && !style.isCentered
 
     Box(modifier = modifier) {
-        if (color != null) {
+        if (showTab) {
             Box(
                 Modifier
                     .matchParentSize()
-                    .background(color, shape),
+                    .background(shownColor, shape),
             )
         }
         Surface(
             modifier = Modifier
-                .then(if (view == TagView.LIST) Modifier.fillMaxWidth() else Modifier)
-                .padding(start = if (color != null) ChipPaddingStart else 0.dp)
-                .heightIn(min = view.chipHeight),
+                .then(if (style.fillsWidth) Modifier.fillMaxWidth() else Modifier)
+                .padding(start = if (showTab) ChipPaddingStart else 0.dp)
+                .heightIn(min = style.minHeight),
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            border = BorderStroke(1.dp, color ?: MaterialTheme.colorScheme.outline),
+            border = BorderStroke(1.dp, shownColor ?: MaterialTheme.colorScheme.outline),
         ) {
             Row(
-                modifier = Modifier.padding(start = ChipPaddingStart, end = 12.dp),
+                modifier = Modifier.padding(start = ChipPaddingStart, top = 4.dp, end = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(
+                    4.dp,
+                    if (style.isCentered) Alignment.CenterHorizontally else Alignment.Start,
+                ),
             ) {
                 if (isFavorite) {
                     Icon(
@@ -560,10 +565,8 @@ fun TagChipFace(
                 // the length cap alone does not guarantee the name fits.
                 Text(
                     text = name,
-                    style = view.textStyle,
-                    // A list row has room to grow downwards, so there the whole
-                    // name shows however large the system font is.
-                    maxLines = if (view == TagView.LIST) Int.MAX_VALUE else 1,
+                    style = style.textStyle,
+                    maxLines = style.maxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -571,30 +574,48 @@ fun TagChipFace(
     }
 }
 
-// Keep the button face neutral and soften only the outline in night mode.
-internal fun gridOutline(surface: Color, accent: Color, night: Boolean): Color =
-    if (night) lerp(surface, accent, 0.62f) else accent
+/** What tells one way of drawing a chip from another; everything else is shared. */
+data class TagChipStyle(
+    val minHeight: Dp,
+    val textStyle: TextStyle,
+    /** Whether the chip takes the width it is given instead of its name's. */
+    val fillsWidth: Boolean = false,
+    /**
+     * A chip with a width of its own can grow downwards, so there the whole name
+     * shows however large the system font is.
+     */
+    val maxLines: Int = if (fillsWidth) Int.MAX_VALUE else 1,
+    val isCentered: Boolean = false,
+)
 
-private val TagView.chipHeight: Dp
-    get() = when (this) {
-        TagView.COMPACT -> 32.dp
-        TagView.NORMAL -> 48.dp
-        TagView.LIST -> 56.dp
-    }
+@Composable
+private fun TagView.chipStyle(blockSettings: BlockSettings): TagChipStyle = when (this) {
+    TagView.TAGS -> compactChipStyle()
 
-private val TagView.rowSpacing: Dp
-    get() = when (this) {
-        TagView.COMPACT -> 4.dp
-        TagView.NORMAL -> 12.dp
-        TagView.LIST -> 8.dp
-    }
+    TagView.BLOCK -> TagChipStyle(
+        minHeight = blockSettings.height.dp,
+        textStyle = MaterialTheme.typography.titleLarge.copy(
+            fontSize = blockSettings.textSize.sp,
+            lineHeight = (blockSettings.textSize + 4).sp,
+            textAlign = TextAlign.Center,
+            // Four columns leave long words no choice but to break; this has
+            // them break between syllables.
+            hyphens = Hyphens.Auto,
+        ),
+        fillsWidth = true,
+        isCentered = true,
+    )
 
-private val TagView.textStyle: TextStyle
-    @Composable get() = when (this) {
-        TagView.COMPACT -> MaterialTheme.typography.labelLarge
-        TagView.NORMAL -> MaterialTheme.typography.titleMedium
-        TagView.LIST -> MaterialTheme.typography.titleLarge
-    }
+    TagView.LIST -> TagChipStyle(
+        minHeight = 56.dp,
+        textStyle = MaterialTheme.typography.titleLarge,
+        fillsWidth = true,
+    )
+}
+
+/** The small chip of the tags view, which the statistics draw too. */
+@Composable
+internal fun compactChipStyle() = TagChipStyle(32.dp, MaterialTheme.typography.labelLarge)
 
 /** The chip's padding before its content, and so also how far a colour tab shows. */
 private val ChipPaddingStart = 12.dp
@@ -651,28 +672,34 @@ private fun ViewSwitcher(selected: TagView, onSelect: (TagView) -> Unit) {
 
 private val TagView.icon: Int
     get() = when (this) {
-        TagView.COMPACT -> R.drawable.ic_view_compact
-        TagView.NORMAL -> R.drawable.ic_view_normal
+        TagView.TAGS -> R.drawable.ic_view_tags
+        TagView.BLOCK -> R.drawable.ic_view_block
         TagView.LIST -> R.drawable.ic_view_list
     }
 
 private val TagView.label: Int
     get() = when (this) {
-        TagView.COMPACT -> R.string.view_compact
-        TagView.NORMAL -> R.string.view_normal
+        TagView.TAGS -> R.string.view_tags
+        TagView.BLOCK -> R.string.view_block
         TagView.LIST -> R.string.view_list
     }
 
 /**
- * What the app does with the log as a whole, rather than with one tag. Out of
- * the way on purpose: it is used once in a long while, and the cloud is for
- * tapping.
+ * How the app looks and what it does with the log as a whole, rather than with
+ * one tag. Out of the way on purpose: it is used once in a long while, and the
+ * cloud is for tapping.
  */
 @Composable
-private fun OverflowMenu(callbacks: TagCloudCallbacks, settings: () -> Unit) {
-    var sharing by rememberSaveable { mutableStateOf(false) }
-    if (sharing) ShareDialog { sharing = false }
+private fun OverflowMenu(view: TagView, isNightMode: Boolean, callbacks: TagCloudCallbacks) {
     var expanded by remember { mutableStateOf(false) }
+    // Fixed text with nothing to decide, so it never reaches the ViewModel.
+    var isAboutVisible by rememberSaveable { mutableStateOf(false) }
+
+    var settings by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    if (settings) GridDialog { settings = false }
+    if (sharing) ShareDialog { sharing = false }
+    if (isAboutVisible) AboutDialog(onDismiss = { isAboutVisible = false })
 
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -685,19 +712,31 @@ private fun OverflowMenu(callbacks: TagCloudCallbacks, settings: () -> Unit) {
             if (LocalGrid.current.hideAddTag) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.add_tag)) },
+                    onClick = { expanded = false; callbacks.onAddTagClick() },
+                )
+            }
+            // Only the block view has anything to tune, so only there is it offered.
+            if (view == TagView.BLOCK) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.block_settings)) },
                     onClick = {
                         expanded = false
-                        callbacks.onAddTagClick()
+                        callbacks.onBlockSettingsClick()
                     },
                 )
             }
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.grid_settings)) },
-                onClick = { expanded = false; settings() },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.share_log)) },
-                onClick = { expanded = false; sharing = true },
+                text = { Text(stringResource(R.string.night_mode)) },
+                onClick = {
+                    expanded = false
+                    callbacks.onNightModeChange(!isNightMode)
+                },
+                // The whole row is the check, for touch and screen readers alike.
+                modifier = Modifier.semantics {
+                    role = Role.Checkbox
+                    toggleableState = ToggleableState(isNightMode)
+                },
+                trailingIcon = { Checkbox(checked = isNightMode, onCheckedChange = null) },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_statistics)) },
@@ -705,6 +744,14 @@ private fun OverflowMenu(callbacks: TagCloudCallbacks, settings: () -> Unit) {
                     expanded = false
                     callbacks.onStatisticsClick()
                 },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.grid_settings)) },
+                onClick = { expanded = false; settings = true },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share_log)) },
+                onClick = { expanded = false; sharing = true },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_save_backup)) },
@@ -718,6 +765,13 @@ private fun OverflowMenu(callbacks: TagCloudCallbacks, settings: () -> Unit) {
                 onClick = {
                     expanded = false
                     callbacks.onRestoreClick()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_about)) },
+                onClick = {
+                    expanded = false
+                    isAboutVisible = true
                 },
             )
         }
@@ -756,7 +810,7 @@ private fun RestoreDialog(backup: Backup, onConfirm: () -> Unit, onDismiss: () -
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_restore)) }
+            DestructiveButton(stringResource(R.string.action_restore), onClick = onConfirm)
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
@@ -858,7 +912,7 @@ private fun TagCloudContentPreview() {
             ),
             callbacks = TagCloudCallbacks(
                 {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-                {}, {}, {}, {}, {}, {},
+                {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
             ),
         )
     }
