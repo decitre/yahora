@@ -87,6 +87,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -285,7 +286,7 @@ fun TagCloudContent(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(stringResource(R.string.app_name), color = previewTextColor()) },
                 actions = {
                     ViewSwitcher(state.tagView, callbacks.onViewSelected)
                     OverflowMenu(state.tagView, isNightMode, callbacks)
@@ -293,7 +294,7 @@ fun TagCloudContent(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = { CloudActionBar(callbacks) },
+        bottomBar = { if (!isNightMode) CloudActionBar(callbacks) },
     ) { innerPadding ->
         val chipStyle = state.tagView.chipStyle(state.blockSettings)
 
@@ -309,7 +310,7 @@ fun TagCloudContent(
                 horizontalArrangement = Arrangement.spacedBy(state.blockSettings.spacing.dp),
                 verticalArrangement = Arrangement.spacedBy(state.blockSettings.spacing.dp),
             ) {
-                items(state.tags, key = { it.id }) { tag ->
+                items(state.tags.sortedBy { it.id }, key = { it.id }) { tag ->
                     TagChip(
                         tag = tag,
                         style = chipStyle,
@@ -589,6 +590,7 @@ private fun TagView.chipStyle(blockSettings: BlockSettings): TagChipStyle = when
     TagView.BLOCK -> TagChipStyle(
         minHeight = blockSettings.height.dp,
         textStyle = MaterialTheme.typography.titleLarge.copy(
+            color = previewTextColor(),
             fontSize = blockSettings.textSize.sp,
             lineHeight = (blockSettings.textSize + 4).sp,
             textAlign = TextAlign.Center,
@@ -699,6 +701,15 @@ private fun OverflowMenu(view: TagView, isNightMode: Boolean, callbacks: TagClou
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (isNightMode) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_tag)) },
+                    onClick = {
+                        expanded = false
+                        callbacks.onAddTagClick()
+                    },
+                )
+            }
             // Only the block view has anything to tune, so only there is it offered.
             if (view == TagView.BLOCK) {
                 DropdownMenuItem(
@@ -893,3 +904,9 @@ private fun TagCloudContentPreview() {
         )
     }
 }
+
+
+@Composable
+private fun previewTextColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.4f) Color(0xFFD6AEFF)
+    else Color(0xFF652599)

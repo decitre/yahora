@@ -661,7 +661,7 @@ class TagCloudContentTest {
     }
 
     @Test
-    fun `the block view lays tags out in equal columns, alphabetical row by row`() {
+    fun `the block view lays tags out in equal columns, in creation order row by row`() {
         showBlocks(BlockSettings(columns = 2, height = 96))
 
         val coffee = boundsOf("Coffee")
@@ -669,10 +669,10 @@ class TagCloudContentTest {
         val water = boundsOf("Water")
 
         assertEquals(coffee.top, tea.top)
-        assertTrue(coffee.right < tea.left)
+        assertTrue(tea.right < coffee.left)
         assertEquals((coffee.right - coffee.left).value, (tea.right - tea.left).value, 1f)
         assertTrue(water.top > coffee.bottom)
-        assertEquals(coffee.left, water.left)
+        assertEquals(tea.left, water.left)
         composeRule.onNodeWithText("Tea").assertHeightIsAtLeast(96.dp)
     }
 
@@ -741,6 +741,23 @@ class TagCloudContentTest {
 
         assertEquals(BlockSettings(columns = 4, height = 96, textSize = 22, spacing = 4), settings)
         composeRule.onNodeWithContentDescription("Decrease Spacing (dp)").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `night mode moves add tag from the bottom bar to the overflow menu`() {
+        var requests = 0
+        composeRule.setContent {
+            TagCloudContent(
+                state = TagCloudUiState(tagView = TagView.BLOCK),
+                callbacks = noopCallbacks.copy(onAddTagClick = { requests++ }),
+                isNightMode = true,
+            )
+        }
+        composeRule.onNodeWithText("Add tag").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Add tag").performClick()
+        composeRule.onNodeWithText("Add tag").assertDoesNotExist()
+        assertEquals(1, requests)
     }
 
     @Test

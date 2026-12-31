@@ -12,7 +12,7 @@ android {
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.podxboq.yahora"
+        applicationId = "com.podxboq.yahora.preview"
         minSdk = 24
         targetSdk = 37
         versionCode = 3

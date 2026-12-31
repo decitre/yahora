@@ -31,37 +31,37 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 
-private val Ember = Color(0xFFFF937B)
-private val EmberText = Color(0xFFE9A397)
-private val EmberPanel = Color(0xFF211210)
+private val Violet = Color(0xFFBB86FC)
+private val VioletText = Color(0xFFD6AEFF)
+private val VioletPanel = Color(0xFF191122)
 
-/** Warm text on black, for logging something in the dark without a glare. */
+/** Lavender text on black, for logging something in the dark without a glare. */
 private val NightColorScheme = darkColorScheme(
-    primary = Ember,
+    primary = Violet,
     onPrimary = Color.Black,
-    primaryContainer = Color(0xFF5A251D),
-    onPrimaryContainer = EmberText,
-    inversePrimary = Ember,
-    secondary = Ember,
+    primaryContainer = Color(0xFF462764),
+    onPrimaryContainer = VioletText,
+    inversePrimary = Violet,
+    secondary = Violet,
     onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF51221A),
-    onSecondaryContainer = EmberText,
+    secondaryContainer = Color(0xFF392151),
+    onSecondaryContainer = VioletText,
     background = Color.Black,
-    onBackground = EmberText,
+    onBackground = VioletText,
     surface = Color.Black,
-    onSurface = EmberText,
-    surfaceVariant = EmberPanel,
-    onSurfaceVariant = EmberText,
+    onSurface = VioletText,
+    surfaceVariant = VioletPanel,
+    onSurfaceVariant = VioletText,
     surfaceTint = Color.Transparent,
-    inverseSurface = Color(0xFF49241D),
-    inverseOnSurface = EmberText,
-    outline = Color(0xFF99584C),
-    outlineVariant = Color(0xFF61362D),
+    inverseSurface = Color(0xFF39284B),
+    inverseOnSurface = VioletText,
+    outline = Color(0xFF8766A8),
+    outlineVariant = Color(0xFF543B70),
     surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = EmberPanel,
-    surfaceContainer = EmberPanel,
-    surfaceContainerHigh = EmberPanel,
-    surfaceContainerHighest = EmberPanel,
+    surfaceContainerLow = VioletPanel,
+    surfaceContainer = VioletPanel,
+    surfaceContainerHigh = VioletPanel,
+    surfaceContainerHighest = VioletPanel,
 )
 
 private val LocalNightMode = staticCompositionLocalOf { false }
