@@ -15,7 +15,9 @@ android {
         applicationId = "com.podxboq.yahora.preview"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
+        val upstreamVersionCode = 3
+        versionCode = upstreamVersionCode + 1
+        versionNameSuffix = "-preview.4"
         versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

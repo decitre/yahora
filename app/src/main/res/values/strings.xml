@@ -178,4 +178,6 @@
     <string name="about_licences">Licenses</string>
     <string name="about_third_party">Yahora is free software. It includes AndroidX, Jetpack Compose and Kotlin libraries, under the Apache License 2.0, and Android\'s port of the OpenJDK libraries, under the GPL v2 with the Classpath Exception.</string>
     <string name="contributors_thanks">Thank you to everyone on GitHub whose ideas, reports or code made Yahora better.</string>
+    <string name="auto_backup">Automatic JSON backup</string>
+    <string name="auto_backup_failed">Automatic backup failed</string>
 </resources>

@@ -740,6 +740,26 @@ private fun OverflowMenu(view: TagView, isNightMode: Boolean, callbacks: TagClou
                     callbacks.onStatisticsClick()
                 },
             )
+            val app = LocalContext.current.applicationContext as? com.podxboq.yahora.PreviewApplication
+            app?.exporter?.let { exporter ->
+                val enabled by exporter.enabled.collectAsStateWithLifecycle()
+                val status by exporter.status.collectAsStateWithLifecycle()
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(
+                            if (status == -1L) R.string.auto_backup_failed else R.string.auto_backup,
+                        ))
+                    },
+                    onClick = {
+                        exporter.setActive(!enabled)
+                    },
+                    modifier = Modifier.semantics {
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(enabled)
+                    },
+                    trailingIcon = { Checkbox(checked = enabled, onCheckedChange = null) },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_save_backup)) },
                 onClick = {

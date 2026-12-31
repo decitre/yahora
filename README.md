@@ -1,3 +1,29 @@
+# Yahora Preview 4
+
+This branch preserves the Violet Compact Preview layout and adds automatic
+JSON backup. The Android package is `com.podxboq.yahora.preview`. It keeps
+its data separate from Yahora Grid and the upstream app.
+
+Open Preview once after updating. **Automatic JSON backup** is enabled by
+default in the overflow menu. Preview writes a version 2 snapshot at startup
+and after changes to tags or entries, including undo and restore. The file
+contains the full history and tag colours. Display settings stay in the app.
+
+With one authorized Android device connected, `sleep-report --refresh`
+reads the snapshot directly from the app's external files directory.
+
+```text
+/sdcard/Android/data/com.podxboq.yahora.preview/files/exports/backup.json
+```
+
+Turning the option off leaves the last file in place. If the menu reports
+a failure, check free space and toggle the option off and on to retry.
+Keep a separate manual backup before uninstalling. Android removes app
+storage on uninstall. To update in place use the same signing key.
+
+Build and test with `./gradlew assembleDebug testDebugUnitTest`. The store
+links below refer to upstream Yahora.
+
 # Yahora
 
 A minimalist event logger for Android. One tap on a tag records the date and

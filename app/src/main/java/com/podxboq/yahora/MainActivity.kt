@@ -37,6 +37,16 @@ import com.podxboq.yahora.data.YahoraDatabase
 import com.podxboq.yahora.ui.YahoraApp
 import com.podxboq.yahora.ui.theme.YahoraTheme
 
+class PreviewApplication : android.app.Application() {
+    lateinit var exporter: com.podxboq.yahora.data.AutoExport
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        exporter = com.podxboq.yahora.data.AutoExport(this, YahoraDatabase.getInstance(this))
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -140,4 +140,6 @@
     <string name="about_licences">Licencias</string>
     <string name="about_third_party">Yahora es software libre. Incluye bibliotecas de AndroidX, Jetpack Compose y Kotlin, con la licencia Apache 2.0, y la adaptación para Android de las bibliotecas de OpenJDK, con la GPL v2 y la excepción Classpath.</string>
     <string name="contributors_thanks">Gracias a quienes, desde GitHub, han mejorado Yahora con sus ideas, avisos o código.</string>
+    <string name="auto_backup">Copia JSON automática</string>
+    <string name="auto_backup_failed">Error de copia automática</string>
 </resources>
